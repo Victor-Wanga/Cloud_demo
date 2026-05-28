@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudArch Demo — PaaS Spring Boot</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; color: #1a2e3b; }
+
+        /* TOPBAR */
+        .topbar { background: #065A82; color: #fff; padding: 12px 24px;
+                  display: flex; align-items: center; gap: 12px; }
+        .topbar h1 { font-size: 16px; font-weight: 600; }
+        .badge { font-size: 11px; padding: 2px 10px; border-radius: 99px;
+                 background: rgba(2,195,154,.25); color: #02C39A;
+                 border: 1px solid #02C39A; }
+        .topbar-sub { margin-left: auto; font-size: 12px; opacity: .7; }
+
+        .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+
+        /* MÉTRICAS */
+        .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
+                   gap: 12px; margin-bottom: 24px; }
+        .metric { background: #fff; border-radius: 10px; padding: 14px 16px;
+                  border: 1px solid #d0e8f0; }
+        .metric-label { font-size: 11px; color: #5a7d8f; margin-bottom: 4px; }
+        .metric-value { font-size: 22px; font-weight: 600; color: #065A82; }
+        .metric-sub { font-size: 11px; color: #5a7d8f; margin-top: 2px; }
+
+        /* SECÇÕES */
+        .section { background: #fff; border-radius: 10px; border: 1px solid #d0e8f0;
+                   padding: 16px; margin-bottom: 20px; }
+        .section-title { font-size: 14px; font-weight: 600; margin-bottom: 12px;
+                         color: #065A82; display: flex; align-items: center; gap: 6px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #1D9E75; }
+
+        /* TABELA */
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { text-align: left; padding: 8px 10px; font-weight: 600; font-size: 11px;
+             color: #5a7d8f; border-bottom: 1px solid #e0eef5; background: #f5fafe; }
+        td { padding: 8px 10px; border-bottom: 1px solid #f0f4f8; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f5fafe; }
+
+        .pill { font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+        .pill-ok  { background: #e1f5ee; color: #085041; }
+        .pill-low { background: #faeeda; color: #633806; }
+        .pill-out { background: #fcebeb; color: #791f1f; }
+
+        /* FORMULÁRIO */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px;
+                     align-items: end; }
+        label { font-size: 12px; color: #5a7d8f; display: block; margin-bottom: 4px; }
+        input, select { width: 100%; padding: 8px 10px; font-size: 13px; border-radius: 6px;
+                        border: 1px solid #c0d8e4; font-family: inherit; color: #1a2e3b; }
+        input:focus, select:focus { outline: none; border-color: #065A82;
+                                    box-shadow: 0 0 0 3px rgba(6,90,130,.12); }
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer;
+               font-size: 13px; font-weight: 600; font-family: inherit; }
+        .btn-primary { background: #065A82; color: #fff; }
+        .btn-primary:hover { background: #1C7293; }
+        .btn-danger  { background: transparent; color: #A32D2D;
+                       border: 1px solid #f09595; }
+        .btn-danger:hover { background: #fcebeb; }
+
+        /* API DEMO */
+        .api-row { display: flex; align-items: center; gap: 8px; padding: 7px 0;
+                   border-bottom: 1px solid #f0f4f8; font-size: 12px; }
+        .api-row:last-child { border-bottom: none; }
+        .method { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px;
+                  font-family: monospace; }
+        .m-get    { background: #e6f1fb; color: #0c447c; }
+        .m-post   { background: #e1f5ee; color: #085041; }
+        .m-delete { background: #fcebeb; color: #791f1f; }
+        .api-path { font-family: monospace; font-size: 12px; flex: 1; }
+        .api-btn  { padding: 4px 10px; font-size: 11px; border-radius: 5px;
+                    border: 1px solid #c0d8e4; background: #f5fafe;
+                    cursor: pointer; font-family: inherit; color: #065A82; }
+        .api-btn:hover { background: #e6f1fb; }
+
+        /* RESPOSTA JSON */
+        .json-box { background: #1a2e3b; color: #02C39A; font-family: monospace;
+                    font-size: 12px; padding: 12px; border-radius: 8px;
+                    margin-top: 10px; min-height: 60px; white-space: pre-wrap;
+                    line-height: 1.6; display: none; }
+        .json-box.visible { display: block; }
+
+        /* INFO PAAS */
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .info-item { background: #f5fafe; border-radius: 8px; padding: 10px 12px; }
+        .info-key { font-size: 11px; color: #5a7d8f; }
+        .info-val { font-size: 13px; font-weight: 600; color: #065A82; margin-top: 2px; }
+
+        #feedback { font-size: 12px; color: #1D9E75; margin-top: 8px; min-height: 18px; }
+
+        @media(max-width:600px) {
+            .form-grid { grid-template-columns: 1fr 1fr; }
+            .info-grid { grid-template-columns: 1fr; }
+            .metrics { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div>☁</div>
+    <h1>CloudArch Demo — Spring Boot no PaaS</h1>
+    <span class="badge">online</span>
+    <span class="topbar-sub">Render.com · Sistemas Distribuídos UAN</span>
+</div>
+
+<div class="container">
+
+    <!-- MÉTRICAS -->
+    <div class="metrics">
+        <div class="metric">
+            <div class="metric-label">Total de produtos</div>
+            <div class="metric-value" th:text="${total}">5</div>
+            <div class="metric-sub">na memória (in-memory store)</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Valor total em stock</div>
+            <div class="metric-value"
+                 th:text="${#numbers.formatDecimal(valorStock,0,'POINT',0,'COMMA')} + ' Kz'">0 Kz</div>
+            <div class="metric-sub">calculado no backend Java</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Runtime PaaS</div>
+            <div class="metric-value">Java</div>
+            <div class="metric-sub" th:text="'versão ' + ${javaVersion}">versão 21</div>
+        </div>
+        <div class="metric">
+            <div class="metric-label">Framework</div>
+            <div class="metric-value">Spring</div>
+            <div class="metric-sub">Boot 3.2 · SO gerido pelo Render</div>
+        </div>
+    </div>
+
+    <!-- TABELA DE PRODUTOS -->
+    <div class="section">
+        <div class="section-title">
+            <div class="dot"></div>
+            Lista de Produtos — GET /api/produtos
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th><th>Nome</th><th>Categoria</th>
+                    <th>Preço (Kz)</th><th>Stock</th><th>Estado</th><th>Ação</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-body">
+                <tr th:each="p : ${produtos}">
+                    <td th:text="${p.id}"></td>
+                    <td th:text="${p.nome}"></td>
+                    <td th:text="${p.categoria}"></td>
+                    <td th:text="${#numbers.formatDecimal(p.preco,0,'POINT',0,'COMMA')}"></td>
+                    <td th:text="${p.stock}"></td>
+                    <td>
+                        <span class="pill"
+                              th:classappend="${p.stock == 0} ? 'pill-out' : (${p.stock} < 3 ? 'pill-low' : 'pill-ok')"
+                              th:text="${p.stock == 0} ? 'esgotado' : (${p.stock} < 3 ? 'baixo stock' : 'disponível')">
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-danger"
+                                th:onclick="'eliminar(' + ${p.id} + ')'">
+                            Eliminar
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- FORMULÁRIO ADICIONAR -->
+    <div class="section">
+        <div class="section-title">
+            <div class="dot" style="background:#BA7517"></div>
+            Adicionar Produto — POST /api/produtos
+        </div>
+        <div class="form-grid">
+            <div>
+                <label>Nome do produto</label>
+                <input id="nome" type="text" placeholder="Ex: Mouse Logitech">
+            </div>
+            <div>
+                <label>Categoria</label>
+                <select id="categoria">
+                    <option>Informática</option>
+                    <option>Periféricos</option>
+                    <option>Armazenamento</option>
+                    <option>Redes</option>
+                </select>
+            </div>
+            <div>
+                <label>Preço (Kz)</label>
+                <input id="preco" type="number" placeholder="Ex: 25000" min="0">
+            </div>
+            <div>
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" onclick="adicionarProduto()">+ Adicionar</button>
+            </div>
+        </div>
+        <div id="feedback"></div>
+    </div>
+
+    <!-- API DEMO -->
+    <div class="section">
+        <div class="section-title">
+            <div class="dot" style="background:#185FA5"></div>
+            Testar Endpoints REST em direto
+        </div>
+        <div class="api-row">
+            <span class="method m-get">GET</span>
+            <span class="api-path">/api/produtos</span>
+            <span style="color:#5a7d8f;font-size:11px;flex:1">Lista todos os produtos</span>
+            <button class="api-btn" onclick="chamarApi('/api/produtos','GET')">Testar →</button>
+        </div>
+        <div class="api-row">
+            <span class="method m-get">GET</span>
+            <span class="api-path">/api/produtos/1</span>
+            <span style="color:#5a7d8f;font-size:11px;flex:1">Busca produto por ID</span>
+            <button class="api-btn" onclick="chamarApi('/api/produtos/1','GET')">Testar →</button>
+        </div>
+        <div class="api-row">
+            <span class="method m-get">GET</span>
+            <span class="api-path">/api/produtos/estatisticas</span>
+            <span style="color:#5a7d8f;font-size:11px;flex:1">Info do PaaS + estatísticas</span>
+            <button class="api-btn" onclick="chamarApi('/api/produtos/estatisticas','GET')">Testar →</button>
+        </div>
+        <div class="api-row">
+            <span class="method m-get">GET</span>
+            <span class="api-path">/actuator/health</span>
+            <span style="color:#5a7d8f;font-size:11px;flex:1">Health check (usado pelo Render)</span>
+            <button class="api-btn" onclick="chamarApi('/actuator/health','GET')">Testar →</button>
+        </div>
+        <div id="json-output" class="json-box"></div>
+    </div>
+
+    <!-- INFO PAAS -->
+    <div class="section">
+        <div class="section-title">
+            <div class="dot" style="background:#534AB7"></div>
+            O que o PaaS (Render.com) gere por nós
+        </div>
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-key">Sistema Operativo</div>
+                <div class="info-val">✓ Gerido pelo Render — Ubuntu LTS</div>
+            </div>
+            <div class="info-item">
+                <div class="info-key">Runtime Java (JVM)</div>
+                <div class="info-val">✓ Instalado e actualizado automaticamente</div>
+            </div>
+            <div class="info-item">
+                <div class="info-key">Patches de Segurança</div>
+                <div class="info-val">✓ Aplicados sem intervenção nossa</div>
+            </div>
+            <div class="info-item">
+                <div class="info-key">Escalabilidade</div>
+                <div class="info-val">✓ Automática consoante o tráfego</div>
+            </div>
+            <div class="info-item">
+                <div class="info-key">Deploy</div>
+                <div class="info-val">✓ git push → build → online</div>
+            </div>
+            <div class="info-item">
+                <div class="info-key">Nós gerimos apenas</div>
+                <div class="info-val">Código Java + dados da aplicação</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    async function chamarApi(url, metodo) {
+        const box = document.getElementById('json-output');
+        box.className = 'json-box visible';
+        box.textContent = 'A chamar ' + metodo + ' ' + url + ' ...';
+        try {
+            const resp = await fetch(url, { method: metodo });
+            const data = await resp.json();
+            box.textContent = JSON.stringify(data, null, 2);
+        } catch(e) {
+            box.textContent = 'Erro: ' + e.message;
+        }
+    }
+
+    async function adicionarProduto() {
+        const nome     = document.getElementById('nome').value.trim();
+        const categoria = document.getElementById('categoria').value;
+        const preco    = parseFloat(document.getElementById('preco').value);
+        const fb       = document.getElementById('feedback');
+
+        if (!nome || isNaN(preco) || preco <= 0) {
+            fb.style.color = '#A32D2D';
+            fb.textContent = 'Preenche o nome e um preço válido.';
+            return;
+        }
+
+        const payload = { nome, categoria, preco, stock: 10 };
+        try {
+            const resp = await fetch('/api/produtos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const produto = await resp.json();
+
+            // Adicionar linha na tabela sem recarregar a página
+            const tbody = document.getElementById('tabela-body');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${produto.id}</td>
+                <td>${produto.nome}</td>
+                <td>${produto.categoria}</td>
+                <td>${produto.preco.toLocaleString('pt-PT')}</td>
+                <td>${produto.stock}</td>
+                <td><span class="pill pill-ok">disponível</span></td>
+                <td><button class="btn btn-danger" onclick="eliminar(${produto.id})">Eliminar</button></td>`;
+            tbody.appendChild(tr);
+
+            fb.style.color = '#1D9E75';
+            fb.textContent = '✓ POST /api/produtos → 201 Created — "' + produto.nome + '" adicionado (ID: ' + produto.id + ')';
+            document.getElementById('nome').value = '';
+            document.getElementById('preco').value = '';
+        } catch(e) {
+            fb.style.color = '#A32D2D';
+            fb.textContent = 'Erro na chamada à API: ' + e.message;
+        }
+    }
+
+    async function eliminar(id) {
+        if (!confirm('Eliminar produto ID ' + id + '?')) return;
+        try {
+            const resp = await fetch('/api/produtos/' + id, { method: 'DELETE' });
+            if (resp.ok) {
+                location.reload();
+            }
+        } catch(e) {
+            alert('Erro: ' + e.message);
+        }
+    }
+</script>
+</body>
+</html>
